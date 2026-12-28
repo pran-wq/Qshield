@@ -3,12 +3,12 @@ import type { OrganizationSnapshot } from "../types/domain";
 export const forayDataset: OrganizationSnapshot = {
   organization: {
     id: "org-foray",
-    name: "Foray National Bank",
-    domain: "foray.example",
+    name: "",
+    domain: "",
     industry: "Banking",
     authorized: true,
-    budget: { amountMinor: 1_850_000_000, currency: "USD" }, // USD 18.5M (fictional), in cents
-    targetDeadline: "2028-12-31",
+    budget: { amountMinor: 0, currency: "INR" },
+    targetDeadline: "",
     assessmentMode: "full-graph",
   },
   suppliers: [

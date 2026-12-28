@@ -38,7 +38,7 @@ export function ProductScan() {
   const [shareLink, setShareLink] = useState("");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [account, setAccount] = useState(localStorage.getItem("qshield:account") ?? "");
-  const [authError, setAuthError] = useState("");
+  const [authError, setAuthError] = useState(""); const [cbomAlgorithms, setCbomAlgorithms] = useState<string[]>([]);
   const authCall = async (kind: string) => {
     setAuthError("");
     try {
@@ -70,7 +70,7 @@ export function ProductScan() {
     try {
       const body = await liveRequest("/api/v1/discovery/evidence-pack", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ organization: org || host, host, attested: true }),
+        body: JSON.stringify({ organization: org || host, host, attested: true, cbom_algorithms: cbomAlgorithms }),
       });
       const data = dataOf(body) as { domain_scan: Scan } & Pack;
       setScan(data.domain_scan); setPack(data);
@@ -101,6 +101,15 @@ export function ProductScan() {
       <p>Scan your public domain, fix what matters with copy-paste configs, and download an evidence pack mapped to RBI Q-SAFE, SEBI CSCRF and CERT-In.</p></div></div><section className="card" style={{ display: "grid", gap: 14, maxWidth: 560 }}>
       <label style={{ display: "grid", gap: 6 }}>Organization<input style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "var(--text)" }} value={org} onChange={e => setOrg(e.target.value)} placeholder="Acme Fintech Pvt Ltd" /></label>
       <label style={{ display: "grid", gap: 6 }}>Domain<input style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "var(--text)" }} value={host} onChange={e => setHost(e.target.value)} placeholder="app.acme.in" /></label>
+
+      <label style={{ display: "grid", gap: 6 }}>CryptoDrishti CBOM (optional, JSON)
+        <input type="file" accept=".json" onChange={async e => {
+          const f = e.target.files?.[0]; if (!f) return;
+          try { const doc = JSON.parse(await f.text()); const names = (doc.components ?? []).map((c: {name?: string}) => String(c.name ?? "").split(" (")[0]).filter(Boolean);
+            setCbomAlgorithms(names); } catch { setError("CBOM file is not valid JSON."); }
+        }} />
+        {cbomAlgorithms.length > 0 && <span>{cbomAlgorithms.length} algorithms will be included in the evidence pack.</span>}
+      </label>
       <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)} />
         I am authorized to scan this domain.</label>
       <button className="button button--primary" disabled={!attested || !host.includes(".") || busy} onClick={run}>
@@ -165,7 +174,7 @@ export function ProductScan() {
           </p>
           <p>Certificate expires in {history[0].certDaysLeft ?? "unknown"} days · re-scan due {history[0].rescanDue.slice(0,10)}</p>
           <p>Trend: {history.slice(0,8).reverse().map(h => h.grade).join(" → ")}</p>
-          <button className="button button--sm" onClick={() => { const link = `${location.origin}${location.pathname}#trust=${btoa(JSON.stringify(history[0]))}`; setShareLink(link); copy("trust", link); }}>
+          <button className="button button--sm" onClick={async () => { try { const d = dataOf(await liveRequest("/api/v1/vendor/trust-links", { method: "POST" })) as {token:string}; const link = `${location.origin}/api/v1/trust/${d.token}`; setShareLink(link); copy("trust", link); } catch { setError("Sign in to create a trust-centre link."); } }}>
             Copy trust-centre share link</button>
           {shareLink && <p>Share link copied. Anyone with it sees grade, host and dates only — no findings detail.</p>}
         </section>

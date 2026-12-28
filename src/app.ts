@@ -32,6 +32,8 @@ import { InMemoryEventBus } from './services/eventBus.js';
 import { operationsRouter } from './routes/v1/operations.js';
 import { VendorStore } from './services/vendor/vendorStore.js';
 import { UserAuth } from './auth/userAuth.js';
+import { createHash } from 'node:crypto';
+import { startAlertScheduler } from './services/vendor/alerts.js';
 import { z } from 'zod';
 import { passportRouter } from './routes/v1/passports.js';
 import { trustRouter } from './routes/v1/trust.js';
@@ -108,7 +110,18 @@ export function createApp(deps: AppDeps = {}): QshieldApp {
   v1.use(PROTECTED_V1_PATHS, authenticate({ authenticate: (token: string) => baseAuth.authenticate(token) ?? userAuth.authenticate(token) } as never), privacyGuard);
   const AuthBody = z.strictObject({ email: z.string().email().max(200), password: z.string().min(10).max(200), organization: z.string().min(1).max(200).optional() });
   v1.post('/auth/register', (req, res) => { const b = AuthBody.parse(req.body); try { res.status(201).json({ data: userAuth.register(b.email, b.password, b.organization ?? b.email) }); } catch (e) { res.status(400).json({ error: e instanceof Error ? e.message : 'Registration failed.' }); } });
-  v1.post('/auth/login', (req, res) => { const b = AuthBody.parse(req.body); try { res.json({ data: userAuth.login(b.email, b.password) }); } catch (e) { res.status(401).json({ error: e instanceof Error ? e.message : 'Login failed.' }); } });
+  const loginHits = new Map<string, number[]>();
+  v1.get('/trust/:token', (req, res) => {
+    const hash = createHash('sha256').update(req.params.token ?? '').digest('hex');
+    const link = db.prepare('SELECT * FROM trust_links WHERE token_sha256=? AND revoked_at IS NULL AND expires_at>?').get(hash, new Date().toISOString()) as Record<string,string> | undefined;
+    if (!link) { res.status(404).json({ error: 'Trust link not found or expired.' }); return; }
+    const scan = db.prepare('SELECT host,score,grade,cert_days_left,rescan_due,created_at FROM vendor_scans WHERE tenant_id=? AND org_id=? ORDER BY created_at DESC LIMIT 1').get(link.tenant_id ?? '', link.org_id ?? '');
+    res.json({ data: { scan: scan ?? null, expires_at: link.expires_at, note: 'Grade and dates only. Full evidence available from the vendor on request.' } });
+  });
+  v1.post('/auth/login', (req, res) => { const b = AuthBody.parse(req.body); const key = b.email.toLowerCase(); const hits = (loginHits.get(key) ?? []).filter(x => Date.now() - x < 900000);
+    if (hits.length >= 10) { res.status(429).json({ error: 'Too many login attempts. Try again in 15 minutes.' }); return; }
+    hits.push(Date.now()); loginHits.set(key, hits);
+    try { res.json({ data: userAuth.login(b.email, b.password) }); } catch (e) { res.status(401).json({ error: e instanceof Error ? e.message : 'Login failed.' }); } });
   const graph = new SqliteGraphRepository(db);
   const evidence = new SqliteEvidenceLifecycle(db, events, logger);
   v1.use(graphRouter(graph));
@@ -149,6 +162,7 @@ export function createApp(deps: AppDeps = {}): QshieldApp {
   v1.use(trustRouter(trust));
   v1.use(operationsRouter({ discovery, reassessment, operations: new OperationsService(intelligenceDeps, engine, passports, trust, reassessment), evidence, vendor: new VendorStore(db) }));
   app.use('/api/v1', v1);
+  if (process.env.QSHIELD_ALERTS === '1') startAlertScheduler(db, (m) => logger.info(m));
   app.qshield = { reassessment };
 
   app.use(notFound);
