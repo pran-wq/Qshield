@@ -8,6 +8,16 @@ import type { DiscoveryService } from '../../services/discovery/discoveryService
 import type { OperationsService } from '../../services/operations/operationsService.js';
 import type { ReassessmentService } from '../../services/reassessment/reassessor.js';
 import { idParam, parse } from './validate.js';
+import { scanDomain } from '../../services/discovery/domainScan.js';
+
+const DomainScanSchema = z.strictObject({ host: z.string().min(3).max(253), attested: z.literal(true) });
+const scanHits = new Map<string, number[]>();
+function scanRateOk(key: string): boolean {
+  const now = Date.now();
+  const hits = (scanHits.get(key) ?? []).filter(t => now - t < 3600000);
+  if (hits.length >= 10) { scanHits.set(key, hits); return false; }
+  hits.push(now); scanHits.set(key, hits); return true;
+}
 
 const read = [requirePermission('graph:read'), requirePermission('evidence:read')];
 const noQuery = (req: Request) => {
@@ -31,6 +41,13 @@ export function operationsRouter(s: { discovery: DiscoveryService; reassessment:
     res.status(201).json({ data: await s.discovery.importReport(accessOf(res), parse(DiscoveryImportCreateSchema, req.body)) });
   });
   router.get('/discovery/jobs', discovery, (req, res) => { noQuery(req); res.json({ data: s.discovery.listJobs(accessOf(res)) }); });
+  router.post('/discovery/domain-scan', discovery, async (req, res) => {
+    const body = parse(DomainScanSchema, req.body);
+    const ctx = accessOf(res);
+    if (!scanRateOk(`${ctx.tenant_id}:${ctx.org_id}`)) throw new ApiError(429, 'rate_limited', 'Scan limit reached. Try again later.');
+    try { res.json({ data: await scanDomain(body.host) }); }
+    catch (e) { throw new ApiError(502, 'scan_failed', e instanceof Error ? e.message : 'Scan failed.'); }
+  });
 
   router.get('/reassessment/runs', ...read, (req, res) => {
     const q = parse(RunsQuery, req.query);
