@@ -1,4 +1,4 @@
-import { forayDataset } from "../data/forayDataset";
+import { emptySnapshot } from "../data/emptySnapshot";
 import type { Organization, OrganizationSnapshot } from "../types/domain";
 import type { ApiResult, AssessmentRequest, AssessmentResponse, BlastRadiusResult, CriticalPathResult, QshieldApiAdapter, RiskAssessment, SimulationResult, SimulationScenario } from "./types";
 import { calculateImpact } from "../simulation/impactEngine";
@@ -26,13 +26,13 @@ export const mockAdapter: QshieldApiAdapter = {
   },
   async getOrganizationSnapshot() {
     await Promise.resolve();
-    const data = JSON.parse(JSON.stringify(forayDataset)) as OrganizationSnapshot;
+    const data = JSON.parse(JSON.stringify(emptySnapshot)) as OrganizationSnapshot;
     const savedSnapshot = localStorage.getItem("qshield:snapshot");
     if (savedSnapshot) {
       try { Object.assign(data, JSON.parse(savedSnapshot) as OrganizationSnapshot); } catch { /* keep fixture */ }
     }
     // A locally saved snapshot may predate contract 1.3; re-normalize the organization and keep the demo marker.
-    data.organization = normalizeDemoOrganization(data.organization, forayDataset.organization);
+    data.organization = normalizeDemoOrganization(data.organization, emptySnapshot.organization);
     const saved = localStorage.getItem("qshield:onboarding");
     if (saved) {
       try { data.organization = normalizeDemoOrganization(JSON.parse(saved), data.organization); } catch { /* keep fixture */ }
@@ -54,18 +54,11 @@ export const mockAdapter: QshieldApiAdapter = {
   async assessRisk(): Promise<ApiResult<RiskAssessment>> {
     await Promise.resolve();
     return { mode: "mock", stale: false, receivedAt: receivedAt(), data: {
-      scopeId: "prd-hsm-01", exposure: "confirmed", businessCriticality: "critical",
-      informationLifetime: "long-term", hndlRelevance: "high", evidenceConfidence: "medium", evidenceFreshness: "fresh",
-      factors: [
-        { factor: "Cryptographic exposure", contribution: "high", evidenceStatus: "confirmed", summary: "Fictional firmware estate uses RSA-3072 in the HSM root-key path." },
-        { factor: "Information lifetime", contribution: "high", evidenceStatus: "inferred", summary: "Long-lived transaction and settlement records increase HNDL relevance." },
-        { factor: "Dependency availability", contribution: "high", evidenceStatus: "verified", summary: "PQC-capable firmware is illustratively unavailable until June 2030." },
-        { factor: "Evidence consistency", contribution: "medium", evidenceStatus: "contradictory", summary: "Supplier capability claim conflicts with fictional firmware evidence." },
-      ],
-      evidenceGaps: ["Verified PQC firmware CBOM", "Supplier replacement qualification", "Application compatibility test evidence"],
-      conditionalImpacts: ["Service impact is conditional on continued use of the affected firmware.", "A replacement supplier may reduce the projected delay if qualified."],
-      affectedSuppliers: ["Helix HSM Works"], affectedApplications: ["Payments Authorization API"], affectedServices: ["Real-Time Payments"],
-      knownPaths: [["Helix HSM Works", "Helix HSM Firmware 7.4", "Payments Authorization API", "Real-Time Payments"]], fictional: true,
+      scopeId: "", exposure: "unknown", businessCriticality: "low", informationLifetime: "short-term",
+      hndlRelevance: "low", evidenceConfidence: "low", evidenceFreshness: "stale",
+      factors: [], evidenceGaps: ["No inventory yet. Scan a domain or upload a CBOM first."],
+      conditionalImpacts: [], affectedSuppliers: [], affectedApplications: [], affectedServices: [],
+      knownPaths: [], fictional: true,
     } };
   },
   async assessRecords(request: AssessmentRequest): Promise<ApiResult<AssessmentResponse>> {
@@ -91,22 +84,19 @@ export const mockAdapter: QshieldApiAdapter = {
   async getBlastRadius(scopeId: string): Promise<ApiResult<BlastRadiusResult>> {
     await Promise.resolve();
     return { mode: "mock", stale: false, receivedAt: receivedAt(), data: {
-      scopeId, exposure: "confirmed", affectedSupplierIds: ["sup-helix"], affectedApplicationIds: ["app-payments"],
-      affectedServiceIds: ["svc-payments"], knownPaths: [["sup-helix", "prd-hsm-01", "app-payments", "svc-payments"]],
-      evidenceGaps: ["Verified downstream compatibility evidence", "Supplier replacement validation"],
-      conditionalImpacts: ["Delayed firmware availability may block critical payment authorization migration."], fictional: true,
+      scopeId, exposure: "unknown", affectedSupplierIds: [], affectedApplicationIds: [], affectedServiceIds: [],
+      knownPaths: [], evidenceGaps: ["No inventory yet."], conditionalImpacts: [], fictional: true,
     } };
   },
   async getCriticalPath(scopeId: string): Promise<ApiResult<CriticalPathResult>> {
     await Promise.resolve();
     return { mode: "mock", stale: false, receivedAt: receivedAt(), data: {
-      scopeId, nodeIds: ["sup-helix", "prd-hsm-01", "asset-hsm", "app-payments", "svc-payments"], edgeIds: ["dep-3", "dep-4"],
-      targetDate: "2028-12-31", projectedDate: "2030-06-30", bottleneck: "Helix HSM Firmware 7.4", fictional: true,
+      scopeId, nodeIds: [], edgeIds: [], targetDate: "", projectedDate: "", bottleneck: "", fictional: true,
     } };
   },
   async simulateImpact(scenario: SimulationScenario): Promise<ApiResult<SimulationResult>> {
     await Promise.resolve();
-    const snapshot = JSON.parse(JSON.stringify(forayDataset)) as OrganizationSnapshot;
+    const snapshot = JSON.parse(JSON.stringify(emptySnapshot)) as OrganizationSnapshot;
     return { mode: "mock", stale: false, receivedAt: receivedAt(), data: calculateImpact(snapshot, scenario) };
   },
 };
