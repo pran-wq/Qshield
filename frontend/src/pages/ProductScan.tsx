@@ -126,7 +126,18 @@ export function ProductScan() {
           </div>
           {authError && <p role="alert">{authError}</p>}
         </>}
-        {account && <button className="button button--sm" onClick={() => { clearSessionApiKey(); setAccount(""); }}>Sign out</button>}
+        {account && <>
+          <button className="button button--sm" onClick={() => { clearSessionApiKey(); setAccount(""); localStorage.removeItem("qshield:account"); }}>Sign out</button>
+          <label style={{ display: "grid", gap: 6 }}>Delete account completely — enter password to confirm
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+          <button className="button button--sm" onClick={async () => {
+            if (!confirm("Delete your account and ALL data permanently? This cannot be undone.")) return;
+            const res = await fetch(`${import.meta.env.DEV ? "/qshield-dev-api" : ""}/api/v1/auth/delete-account`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: account, password }) });
+            if (!res.ok) { setAuthError("Wrong password. Account not deleted."); return; }
+            clearSessionApiKey(); localStorage.clear(); location.reload();
+          }}>Delete my account and all data</button>
+          {authError && <p role="alert">{authError}</p>}
+        </>}
       </section>
 {error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
 

@@ -38,5 +38,16 @@ export class UserAuth {
     if (!row) return undefined;
     return { tenant_id: row.tenant_id, org_id: row.org_id, principal_id: row.id, principal_type: 'user', permissions: [...VENDOR_PERMISSIONS] } as AccessContext;
   }
+  deleteAccount(email: string, password: string): boolean {
+    const u = this.db.prepare('SELECT * FROM users WHERE email=?').get(email.trim().toLowerCase()) as Record<string,string> | undefined;
+    if (!u) return false;
+    const a = Buffer.from(hashPw(password, u.salt ?? ''), 'hex'); const b = Buffer.from(u.password_hash ?? '', 'hex');
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+    for (const table of ['vendor_scans','vendor_tasks','alert_prefs','answer_bank','trust_links'])
+      this.db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND org_id=?`).run(u.tenant_id ?? '', u.org_id ?? '');
+    this.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id ?? '');
+    this.db.prepare('DELETE FROM users WHERE id=?').run(u.id ?? '');
+    return true;
+  }
   logout(token: string) { this.db.prepare('DELETE FROM sessions WHERE token_sha256=?').run(sha(token)); }
 }

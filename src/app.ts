@@ -118,6 +118,9 @@ export function createApp(deps: AppDeps = {}): QshieldApp {
     const scan = db.prepare('SELECT host,score,grade,cert_days_left,rescan_due,created_at FROM vendor_scans WHERE tenant_id=? AND org_id=? ORDER BY created_at DESC LIMIT 1').get(link.tenant_id ?? '', link.org_id ?? '');
     res.json({ data: { scan: scan ?? null, expires_at: link.expires_at, note: 'Grade and dates only. Full evidence available from the vendor on request.' } });
   });
+  v1.post('/auth/delete-account', (req, res) => { const b = AuthBody.parse(req.body);
+    if (!userAuth.deleteAccount(b.email, b.password)) { res.status(401).json({ error: 'Invalid email or password. Account not deleted.' }); return; }
+    res.json({ data: { deleted: true } }); });
   v1.post('/auth/login', (req, res) => { const b = AuthBody.parse(req.body); const key = b.email.toLowerCase(); const hits = (loginHits.get(key) ?? []).filter(x => Date.now() - x < 900000);
     if (hits.length >= 10) { res.status(429).json({ error: 'Too many login attempts. Try again in 15 minutes.' }); return; }
     hits.push(Date.now()); loginHits.set(key, hits);
