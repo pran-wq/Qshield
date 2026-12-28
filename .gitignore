@@ -9,7 +9,7 @@ coverage/
 *.tsbuildinfo
 
 # Local data and dev credentials (Phase 2)
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
