@@ -38,7 +38,7 @@ export function ProductScan() {
   const [shareLink, setShareLink] = useState("");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [account, setAccount] = useState(localStorage.getItem("qshield:account") ?? "");
-  const [authError, setAuthError] = useState(""); const [cbomAlgorithms, setCbomAlgorithms] = useState<string[]>([]);
+  const [authError, setAuthError] = useState(""); const [cbomAlgorithms, setCbomAlgorithms] = useState<string[]>([]); const [dataSummary, setDataSummary] = useState<null | {scans:number;tasks:number;answers:number;trust_links:number;collects:string[];never_collects:string[]}>(null);
   const authCall = async (kind: string) => {
     setAuthError("");
     try {
@@ -213,6 +213,19 @@ export function ProductScan() {
 
         <button className="button button--sm" onClick={() => copy("answers", QUESTIONS.map(q => q + String.fromCharCode(10) + (ans[q] ?? "")).join(String.fromCharCode(10,10)))}>Copy all answers</button>
         {copied === "answers" && <span> Copied</span>}
+      </section>
+
+      <section className="card" aria-label="Permissions and your data">
+        <h2>Permissions & your data</h2>
+        <p>Exactly what QShield holds about you — check it yourself, delete it yourself.</p>
+        <button className="button button--sm" onClick={async () => { try { setDataSummary(dataOf(await liveRequest("/api/v1/vendor/data-summary")) as never); } catch { setError("Sign in to see your stored data."); } }}>Show my stored data</button>
+        {dataSummary && <>
+          <p>Stored now: {dataSummary.scans} scans · {dataSummary.tasks} tasks · {dataSummary.answers} answers · {dataSummary.trust_links} trust links</p>
+          <h3>We collect</h3><ul>{dataSummary.collects.map(c => <li key={c}>{c}</li>)}</ul>
+          <h3>We never collect</h3><ul>{dataSummary.never_collects.map(c => <li key={c}>{c}</li>)}</ul>
+          <button className="button button--sm" onClick={async () => { if (!confirm("Delete all your QShield data? This cannot be undone.")) return;
+            await liveRequest("/api/v1/vendor/data", { method: "DELETE" }); setDataSummary(null); setHistory([]); setTaskList([]); }}>Delete all my data</button>
+        </>}
       </section>
     </main>
   );

@@ -43,6 +43,17 @@ export class VendorStore {
       .run(ctx.tenant_id, ctx.org_id, id, createHash('sha256').update(token).digest('hex'), expires, null, now.toISOString());
     return { id, token, expires_at: expires };
   }
+  dataSummary(ctx: Ctx) {
+    const count = (table: string) => Number((this.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE tenant_id=? AND org_id=?`).get(ctx.tenant_id, ctx.org_id) as {n:number}).n);
+    return { scans: count('vendor_scans'), tasks: count('vendor_tasks'), answers: count('answer_bank'), trust_links: count('trust_links'),
+      collects: ['Domain TLS/certificate facts (public)', 'Algorithm names from your CBOM (sanitized in your browser)', 'Tasks, alert contacts, questionnaire answers you type'],
+      never_collects: ['Source code', 'Raw CBOM file', 'File paths or hostnames inside your code', 'Keys, secrets or credentials', 'Bank or customer data'] };
+  }
+  deleteAllData(ctx: Ctx) {
+    for (const table of ['vendor_scans','vendor_tasks','alert_prefs','answer_bank','trust_links'])
+      this.db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND org_id=?`).run(ctx.tenant_id, ctx.org_id);
+    return { deleted: true };
+  }
   revokeTrustLink(ctx: Ctx, id: string) {
     const r = this.db.prepare('UPDATE trust_links SET revoked_at=? WHERE tenant_id=? AND org_id=? AND id=?')
       .run(new Date().toISOString(), ctx.tenant_id, ctx.org_id, id);
