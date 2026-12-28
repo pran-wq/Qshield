@@ -8,6 +8,7 @@ interface Scan {
   host: string; hygiene_score: number; tls_version: string | null; cipher: string | null;
   supports: Record<string, boolean>;
   certificate: { issuer: string; valid_to: string; days_left: number } | null;
+  dns_hygiene?: { spf: boolean; dmarc: string | null; dkim_selectors_found: string[]; caa: boolean };
   findings: Finding[]; limits: string;
 }
 interface Pack {
@@ -146,6 +147,7 @@ export function ProductScan() {
           <h2><ShieldCheck size={20} /> Grade {grade(scan.hygiene_score)} · {scan.hygiene_score}/100 hygiene</h2>
           <p>{scan.host} · {scan.tls_version ?? "TLS unknown"} · {scan.cipher ?? "cipher unknown"}</p>
           {scan.certificate && <p>Certificate by {scan.certificate.issuer}, expires in <strong>{scan.certificate.days_left} days</strong> ({scan.certificate.valid_to}).</p>}
+          {scan.dns_hygiene && <p>Email/DNS hygiene: SPF {scan.dns_hygiene.spf ? "✓" : "✗ missing"} · DMARC {scan.dns_hygiene.dmarc ? "✓" : "✗ missing"} · DKIM {scan.dns_hygiene.dkim_selectors_found.length ? `✓ (${scan.dns_hygiene.dkim_selectors_found.join(", ")})` : "✗ not found on common selectors"} · CAA {scan.dns_hygiene.caa ? "✓" : "✗ missing"}</p>}
           <ul>{Object.entries(scan.supports).map(([v, ok]) =>
             <li key={v}>{ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {v} {ok ? "enabled" : "not offered"}</li>)}</ul>
           {scan.findings.map(f => (

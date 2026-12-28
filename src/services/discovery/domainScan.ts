@@ -1,4 +1,4 @@
-import { lookup } from 'node:dns/promises';
+import { lookup, resolveTxt, resolveCaa } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import tls from 'node:tls';
 
@@ -9,6 +9,7 @@ export interface DomainScanResult {
   supports: Record<string, boolean>;
   certificate: { subject: string; issuer: string; valid_from: string; valid_to: string; days_left: number; serial: string; san: string[] } | null;
   hygiene_score: number; findings: ScanFinding[]; limits: string;
+  dns_hygiene: { spf: boolean; dmarc: string | null; dkim_selectors_found: string[]; caa: boolean };
 }
 
 export function isPrivateIp(ip: string): boolean {
@@ -56,6 +57,25 @@ function probe(host: string, ip: string, minVersion: tls.SecureVersion, maxVersi
   });
 }
 
+export function dnsFindings(d: DomainScanResult['dns_hygiene']): ScanFinding[] {
+  const f: ScanFinding[] = [];
+  if (!d.spf) f.push({ severity: 'medium', title: 'No SPF record', detail: 'Anyone can spoof email from your domain more easily; banks ask for SPF in questionnaires.', fix: 'Publish a TXT record: v=spf1 include:<your mail provider> -all' });
+  if (!d.dmarc) f.push({ severity: 'medium', title: 'No DMARC record', detail: 'No policy telling receivers what to do with spoofed mail from your domain.', fix: 'Publish _dmarc TXT: v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain' });
+  else if (/p=none/i.test(d.dmarc)) f.push({ severity: 'low', title: 'DMARC only monitoring (p=none)', detail: 'DMARC exists but spoofed mail is still delivered.', fix: 'Move to p=quarantine, then p=reject after checking reports.' });
+  if (!d.dkim_selectors_found.length) f.push({ severity: 'low', title: 'No DKIM found on common selectors', detail: 'Checked default/google/selector1/selector2. Custom selectors are not visible to this scan.', fix: 'Enable DKIM signing in your mail provider and publish the selector record.' });
+  if (!d.caa) f.push({ severity: 'low', title: 'No CAA record', detail: 'Any certificate authority may issue certificates for your domain.', fix: 'Publish CAA record naming only your CA, e.g. 0 issue "letsencrypt.org"' });
+  return f;
+}
+async function dnsHygiene(host: string): Promise<DomainScanResult['dns_hygiene']> {
+  const txt = async (name: string): Promise<string[]> => { try { return (await resolveTxt(name)).map(r => r.join('')); } catch { return []; } };
+  const root = host.split('.').slice(-2).join('.');
+  const [spfRecords, dmarcRecords, caa] = await Promise.all([txt(root), txt(`_dmarc.${root}`),
+    resolveCaa(root).then(r => r.length > 0).catch(() => false)]);
+  const selectors = ['default', 'google', 'selector1', 'selector2'];
+  const found: string[] = [];
+  for (const sel of selectors) { const r = await txt(`${sel}._domainkey.${root}`); if (r.some(x => /v=DKIM1|k=rsa|p=/i.test(x))) found.push(sel); }
+  return { spf: spfRecords.some(r => /^v=spf1/i.test(r)), dmarc: dmarcRecords.find(r => /^v=DMARC1/i.test(r)) ?? null, dkim_selectors_found: found, caa };
+}
 export async function scanDomain(rawHost: string): Promise<DomainScanResult> {
   const host = rawHost.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0]?.split(':')[0] ?? '';
   if (!host.includes('.') || isIP(host)) throw new Error('Enter a valid public domain name.');
@@ -70,7 +90,8 @@ export async function scanDomain(rawHost: string): Promise<DomainScanResult> {
   const cert = main.cert;
   const validTo = cert?.valid_to ?? '';
   const daysLeft = validTo ? Math.floor((Date.parse(validTo) - Date.now()) / 86400000) : null;
-  const findings = buildFindings({ supports, cipher: main.cipher, daysLeft });
+  const dns = await dnsHygiene(host);
+  const findings = [...buildFindings({ supports, cipher: main.cipher, daysLeft }), ...dnsFindings(dns)];
   return {
     host, scanned_at: new Date().toISOString(), tls_version: main.version, cipher: main.cipher, supports,
     certificate: cert ? {
@@ -78,7 +99,7 @@ export async function scanDomain(rawHost: string): Promise<DomainScanResult> {
       valid_from: cert.valid_from, valid_to: cert.valid_to, days_left: daysLeft ?? 0,
       serial: cert.serialNumber ?? '', san: (cert.subjectaltname ?? '').split(', ').map(s => s.replace(/^DNS:/, '')).filter(Boolean),
     } : null,
-    hygiene_score: hygieneScore(findings), findings,
+    hygiene_score: hygieneScore(findings), findings, dns_hygiene: dns,
     limits: 'Point-in-time outside observation only. A good score does not prove security or quantum safety; CDN results may differ from origin.',
   };
 }
