@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, ShieldCheck } from "lucide-react";
 import { dataOf, liveRequest } from "../api/liveClient";
+import { QUESTIONS, alertPrefs, answers, saveAlertPrefs, saveAnswers, saveScan, saveTasks, savedScans, tasks, type Task } from "../retention";
 
 interface Finding { severity: string; title: string; detail: string; fix: string }
 interface Scan {
@@ -30,6 +31,11 @@ export function ProductScan() {
   const [scan, setScan] = useState<Scan | null>(null);
   const [pack, setPack] = useState<Pack | null>(null);
   const [copied, setCopied] = useState("");
+  const [history, setHistory] = useState(savedScans());
+  const [taskList, setTaskList] = useState<Task[]>(tasks());
+  const [prefs, setPrefs] = useState(alertPrefs());
+  const [ans, setAns] = useState(answers());
+  const [shareLink, setShareLink] = useState("");
 
   const run = async () => {
     setBusy(true); setError(""); setScan(null); setPack(null);
@@ -40,6 +46,10 @@ export function ProductScan() {
       });
       const data = dataOf(body) as { domain_scan: Scan } & Pack;
       setScan(data.domain_scan); setPack(data);
+      const entry = { host: data.domain_scan.host, org: org || host, score: data.domain_scan.hygiene_score, grade: grade(data.domain_scan.hygiene_score), at: new Date().toISOString(), certDaysLeft: data.domain_scan.certificate?.days_left ?? null, rescanDue: data.rescan_due };
+      saveScan(entry); setHistory(savedScans());
+      const newTasks = data.domain_scan.findings.filter(f => f.severity !== "info").map((f, i) => ({ id: `${Date.now()}-${i}`, title: f.title, owner: "", due: data.rescan_due.slice(0, 10), done: false }));
+      saveTasks([...newTasks, ...taskList]); setTaskList([...newTasks, ...taskList]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scan failed. Check the domain and try again.");
     } finally { setBusy(false); }
@@ -102,6 +112,55 @@ export function ProductScan() {
           <p>{pack.disclaimer}</p>
         </section>
       )}
+
+      {history.length > 0 && (
+        <section className="card" aria-label="Dashboard">
+          <h2>Your posture</h2>
+          <p>Latest grade <strong>{history[0].grade}</strong> ({history[0].score}/100) for {history[0].host}
+            {history[1] && <> · previous {history[1].grade} ({history[1].score}/100) {history[0].score >= history[1].score ? "▲ improving" : "▼ dropped"}</>}
+          </p>
+          <p>Certificate expires in {history[0].certDaysLeft ?? "unknown"} days · re-scan due {history[0].rescanDue.slice(0,10)}</p>
+          <p>Trend: {history.slice(0,8).reverse().map(h => h.grade).join(" → ")}</p>
+          <button className="button button--sm" onClick={() => { const link = `${location.origin}${location.pathname}#trust=${btoa(JSON.stringify(history[0]))}`; setShareLink(link); copy("trust", link); }}>
+            Copy trust-centre share link</button>
+          {shareLink && <p>Share link copied. Anyone with it sees grade, host and dates only — no findings detail.</p>}
+        </section>
+      )}
+
+      {taskList.length > 0 && (
+        <section className="card" aria-label="Tasks">
+          <h2>Fix tasks</h2>
+          {taskList.map(t => (
+            <div key={t.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <input type="checkbox" checked={t.done} onChange={() => { const n = taskList.map(x => x.id === t.id ? { ...x, done: !x.done } : x); setTaskList(n); saveTasks(n); }} />
+              <span style={{ textDecoration: t.done ? "line-through" : "none" }}>{t.title}</span>
+              <input placeholder="Owner" value={t.owner} onChange={e => { const n = taskList.map(x => x.id === t.id ? { ...x, owner: e.target.value } : x); setTaskList(n); saveTasks(n); }} />
+              <input type="date" value={t.due} onChange={e => { const n = taskList.map(x => x.id === t.id ? { ...x, due: e.target.value } : x); setTaskList(n); saveTasks(n); }} />
+            </div>))}
+          <p>Mark fixed, then re-scan to prove it — grade movement is your evidence.</p>
+        </section>
+      )}
+
+      <section className="card" aria-label="Alerts">
+        <h2>Expiry alerts & weekly digest</h2>
+        <p>Certificate expiry, re-scan due and grade-drop alerts. Sending switches on when the alert service is connected; preferences save now.</p>
+        <label style={{ display: "grid", gap: 6 }}>Email<input value={prefs.email} onChange={e => setPrefs({ ...prefs, email: e.target.value })} placeholder="you@company.in" /></label>
+        <label style={{ display: "grid", gap: 6 }}>WhatsApp number<input value={prefs.whatsapp} onChange={e => setPrefs({ ...prefs, whatsapp: e.target.value })} placeholder="+91…" /></label>
+        <label style={{ display: "flex", gap: 8 }}><input type="checkbox" checked={prefs.weeklyDigest} onChange={e => setPrefs({ ...prefs, weeklyDigest: e.target.checked })} /> Weekly digest (grade, changes, expiries)</label>
+        <button className="button button--sm" onClick={() => saveAlertPrefs(prefs)}>Save alert preferences</button>
+      </section>
+
+      <section className="card" aria-label="Questionnaire answer bank">
+        <h2>Bank questionnaire answer bank</h2>
+        <p>Answer once, reuse for every bank. Saved on this device.</p>
+        {QUESTIONS.map(q => (
+          <label key={q} style={{ display: "grid", gap: 6 }}>{q}
+            <textarea value={ans[q] ?? ""} onChange={e => { const n = { ...ans, [q]: e.target.value }; setAns(n); saveAnswers(n); }} rows={2} />
+          </label>))}
+
+        <button className="button button--sm" onClick={() => copy("answers", QUESTIONS.map(q => q + String.fromCharCode(10) + (ans[q] ?? "")).join(String.fromCharCode(10,10)))}>Copy all answers</button>
+        {copied === "answers" && <span> Copied</span>}
+      </section>
     </main>
   );
 }
