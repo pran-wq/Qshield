@@ -116,44 +116,23 @@ export function ProductScan() {
       <button className="button button--primary" disabled={!attested || !host.includes(".") || busy} onClick={run}>
         {busy ? "Scanning…" : "Scan and build evidence pack"}</button>
       </section>
-      <section className="card" aria-label="Account" style={{ display: "grid", gap: 10, maxWidth: 560 }}>
-        <h2>{account ? `Signed in as ${account}` : "Create your vendor account"}</h2>
-        {!account && <>
-          <label style={{ display: "grid", gap: 6 }}>Work email<input value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.in" /></label>
-          <label style={{ display: "grid", gap: 6 }}>Password (10+ characters)<input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="button button--primary" onClick={() => authCall("register")}>Create account</button>
-            <button className="button" onClick={() => authCall("login")}>Sign in</button>
-          </div>
-          {authError && <p role="alert">{authError}</p>}
-        </>}
-        {account && <>
-          <button className="button button--sm" onClick={() => { clearSessionApiKey(); setAccount(""); localStorage.removeItem("qshield:account"); }}>Sign out</button>
-          <label style={{ display: "grid", gap: 6 }}>Delete account completely — enter password to confirm
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
-          <button className="button button--sm" onClick={async () => {
-            if (!confirm("Delete your account and ALL data permanently? This cannot be undone.")) return;
-            const res = await fetch(`${import.meta.env.DEV ? "/qshield-dev-api" : ""}/api/v1/auth/delete-account`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: account, password }) });
-            if (!res.ok) { setAuthError("Wrong password. Account not deleted."); return; }
-            clearSessionApiKey(); localStorage.clear(); location.reload();
-          }}>Delete my account and all data</button>
-          {authError && <p role="alert">{authError}</p>}
-        </>}
-      </section>
 {error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
 
       {scan && (
         <section className="card" aria-label="Scan result">
-          <h2><ShieldCheck size={20} /> Grade {grade(scan.hygiene_score)} · {scan.hygiene_score}/100 hygiene</h2>
+          <div className="grade-hero"><div className="grade-letter" data-grade={grade(scan.hygiene_score)}>{grade(scan.hygiene_score)}</div>
+          <div><h2>{scan.hygiene_score}/100 hygiene</h2>
+          <p>{scan.findings.filter(f => f.severity === "critical" || f.severity === "high").length} serious fix(es) before bank review · {scan.findings.length} findings total</p></div></div>
           <p>{scan.host} · {scan.tls_version ?? "TLS unknown"} · {scan.cipher ?? "cipher unknown"}</p>
           {scan.certificate && <p>Certificate by {scan.certificate.issuer}, expires in <strong>{scan.certificate.days_left} days</strong> ({scan.certificate.valid_to}).</p>}
           {scan.dns_hygiene && <p>Email/DNS hygiene: SPF {scan.dns_hygiene.spf ? "✓" : "✗ missing"} · DMARC {scan.dns_hygiene.dmarc ? "✓" : "✗ missing"} · DKIM {scan.dns_hygiene.dkim_selectors_found.length ? `✓ (${scan.dns_hygiene.dkim_selectors_found.join(", ")})` : "✗ not found on common selectors"} · CAA {scan.dns_hygiene.caa ? "✓" : "✗ missing"}</p>}
           <ul>{Object.entries(scan.supports).map(([v, ok]) =>
             <li key={v}>{ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {v} {ok ? "enabled" : "not offered"}</li>)}</ul>
           {scan.findings.map(f => (
-            <article key={f.title}>
-              <h3>[{f.severity}] {f.title}</h3><p>{f.detail}</p><p><strong>Fix:</strong> {f.fix}</p>
-            </article>))}
+            <details className="finding-row" key={f.title}>
+              <summary><span className={`chip chip--${f.severity}`}>{f.severity}</span> {f.title}</summary>
+              <p>{f.detail}</p><p><strong>Fix:</strong> {f.fix}</p>
+            </details>))}
           <h3>Copy-paste TLS fix</h3>
           {Object.entries(FIX_SNIPPETS).map(([label, text]) => (
             <div key={label}><pre>{text}</pre>
@@ -166,11 +145,10 @@ export function ProductScan() {
       {pack && (
         <section className="card" aria-label="Evidence pack">
           <h2>Bank evidence checklist</h2>
-          <ul>{pack.clause_mapping.map(c => (
-            <li key={c.source + c.requirement}>
-              {c.status === "evidence_attached" ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-              {" "}<strong>{c.source}</strong> — {c.requirement}: {c.status.replace("_", " ")}
-            </li>))}</ul>
+          <table className="evidence-table"><thead><tr><th>Source</th><th>Requirement</th><th>Status</th></tr></thead>
+          <tbody>{pack.clause_mapping.map(c => (
+            <tr key={c.source + c.requirement}><td><strong>{c.source}</strong></td><td>{c.requirement}</td>
+            <td className={c.status === "evidence_attached" ? "status-attached" : "status-missing"}>{c.status.replace("_", " ")}</td></tr>))}</tbody></table>
           <h3>Next steps</h3>
           <ol>{pack.next_steps.map(s => <li key={s}>{s}</li>)}</ol>
           <p>Re-scan due: {pack.rescan_due}</p>
@@ -228,6 +206,30 @@ export function ProductScan() {
         {copied === "answers" && <span> Copied</span>}
       </section>
 
+      <section className="card" aria-label="Account" style={{ display: "grid", gap: 10, maxWidth: 560 }}>
+        <h2>{account ? `Signed in as ${account}` : "Save your results — create your vendor account"}</h2>
+        {!account && <>
+          <label style={{ display: "grid", gap: 6 }}>Work email<input value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.in" /></label>
+          <label style={{ display: "grid", gap: 6 }}>Password (10+ characters)<input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="button button--primary" onClick={() => authCall("register")}>Create account</button>
+            <button className="button" onClick={() => authCall("login")}>Sign in</button>
+          </div>
+          {authError && <p role="alert">{authError}</p>}
+        </>}
+        {account && <>
+          <button className="button button--sm" onClick={() => { clearSessionApiKey(); setAccount(""); localStorage.removeItem("qshield:account"); }}>Sign out</button>
+          <label style={{ display: "grid", gap: 6 }}>Delete account completely — enter password to confirm
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+          <button className="button button--sm" onClick={async () => {
+            if (!confirm("Delete your account and ALL data permanently? This cannot be undone.")) return;
+            const res = await fetch(`${import.meta.env.DEV ? "/qshield-dev-api" : ""}/api/v1/auth/delete-account`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: account, password }) });
+            if (!res.ok) { setAuthError("Wrong password. Account not deleted."); return; }
+            clearSessionApiKey(); localStorage.clear(); location.reload();
+          }}>Delete my account and all data</button>
+          {authError && <p role="alert">{authError}</p>}
+        </>}
+      </section>
       <section className="card" aria-label="Permissions and your data">
         <h2>Permissions & your data</h2>
         <p>Exactly what QShield holds about you — check it yourself, delete it yourself.</p>
