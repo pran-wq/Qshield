@@ -24,9 +24,12 @@ export const SCANNER_ADAPTERS: readonly ScannerAdapter[] = [
   { id: 'cryptodrishti', name: 'CryptoDrishti direct connector', status: 'not_connected',
     input_format: 'Not available',
     statement: 'No CryptoDrishti integration exists in this repository. A CycloneDX 1.6 CBOM exported by CryptoDrishti (or any scanner) can be imported through the CycloneDX adapter.' },
-  { id: 'network-scanner', name: 'Active network / TLS discovery', status: 'not_connected',
+  { id: 'domain-tls-scan', name: 'Authorized domain / TLS scan', status: 'available',
+    input_format: 'Public domain name with authorized-target attestation',
+    statement: 'Outside TLS/certificate observation only (POST /discovery/domain-scan). Point-in-time; PQ key-exchange status is unknown unless verified.' },
+  { id: 'network-scanner', name: 'Active network discovery', status: 'not_connected',
     input_format: 'Not available',
-    statement: 'QShield does not probe or scan networks. Active discovery is out of scope for this prototype.' },
+    statement: 'QShield does not probe internal networks. Only the authorized public domain/TLS scan above is available.' },
 ];
 
 const effective = (a: DiscoveryAuthorization, now = new Date()): DiscoveryAuthorization['status'] =>
