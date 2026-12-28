@@ -31,46 +31,19 @@ import {
 
 const navigation = [
   {
+    label: "Product",
+    items: [
+      { label: "Scan & Evidence Pack", to: "/", icon: ShieldCheck },
+      { label: "CryptoDrishti CBOM Upload", to: "/inventory/cbom", icon: FileJson2 },
+      { label: "Cryptographic Inventory", to: "/inventory", icon: Boxes },
+      { label: "Evidence Requests", to: "/evidence", icon: ClipboardCheck },
+      { label: "Reports & Audit", to: "/reports", icon: History },
+    ],
+  },
+  {
     label: "Workspace",
     items: [
       { label: "Organization Setup", to: "/onboarding", icon: Building2 },
-    ],
-  },
-  {
-    label: "Intelligence",
-    items: [
-      { label: "Scan & Evidence Pack", to: "/", icon: ShieldCheck },
-      { label: "Executive Overview", to: "/overview", icon: Gauge },
-      { label: "External Discovery", to: "/discovery", icon: Globe2 },
-      { label: "Cryptographic Inventory", to: "/inventory", icon: Boxes },
-      { label: "Supplier CBOM Ingestion", to: "/inventory/cbom", icon: FileJson2 },
-      { label: "Supplier Intelligence", to: "/suppliers", icon: Users },
-      { label: "Digital Twin", to: "/digital-twin", icon: Network },
-      { label: "Risk & Blast Radius", to: "/risk", icon: Target },
-    ],
-  },
-  {
-    label: "Migration",
-    items: [
-      { label: "Migration Blockers", to: "/blockers", icon: CircleHelp },
-      { label: "Impact Simulation", to: "/simulation", icon: Activity },
-      { label: "Command Centre", to: "/command-centre", icon: Grid2X2 },
-    ],
-  },
-  {
-    label: "Collaboration",
-    items: [
-      { label: "Quantum Passport", to: "/passport", icon: Fingerprint },
-      { label: "Supplier Trust Network", to: "/trust-network", icon: ShieldCheck },
-      { label: "Evidence Requests", to: "/evidence", icon: ClipboardCheck },
-    ],
-  },
-  {
-    label: "Continuous Operations",
-    items: [
-      { label: "Threat Radar", to: "/threat-radar", icon: Radar },
-      { label: "Action Centre", to: "/action-centre", icon: FileCheck2 },
-      { label: "Reports & Audit", to: "/reports", icon: History },
       { label: "Privacy & Settings", to: "/privacy", icon: Settings },
     ],
   },
@@ -92,7 +65,7 @@ export function AppShell() {
           <div className="brand-mark" aria-hidden="true"><ShieldCheck size={20} /></div>
           <div className="brand-copy">
             <strong>QSHIELD</strong>
-            <span>{snapshot?.organization.name ?? (apiMode === "mock" ? "Foray National Bank" : "Live workspace")}</span>
+            <span>{snapshot?.organization.name ?? "Vendor workspace"}</span>
           </div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
             <X size={18} />
@@ -139,27 +112,14 @@ export function AppShell() {
             <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
               <Menu size={19} />
             </button>
-            <label className="global-search" title="Global search is not available in this frontend stage">
-              <Search size={16} />
-              <input type="search" placeholder="Global search unavailable" aria-label="Global search unavailable" disabled />
-              <kbd>Unavailable</kbd>
-            </label>
+            <span className="muted">Vendor crypto evidence for Indian bank procurement</span>
           </div>
           <div className="topbar-actions">
             <div className="environment-button" aria-label="Current environment">
               <span className={apiMode === "mock" ? "status-dot" : "status-dot status-dot--pending"} />
               {apiMode === "mock" ? "Demo Environment" : "Live data — no demo fallback"}
             </div>
-            <div className="icon-button" aria-label="Notifications unavailable" title="Notifications are not available in this frontend stage">
-              <Bell size={18} />
-            </div>
-            <div className="profile-button" aria-label="Workspace owner">
-              <span className="avatar">PR</span>
-              <span className="profile-copy">
-                <strong>Pranav Raj</strong>
-                <small>Frontend Owner</small>
-              </span>
-            </div>
+
           </div>
         </header>
         <main className="main-content">

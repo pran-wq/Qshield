@@ -56,19 +56,19 @@ export function ProductScan() {
   };
 
   return (
-    <main style={{ maxWidth: 880, margin: "0 auto", padding: 24 }}>
+    <main className="page" style={{ maxWidth: 920 }}><div className="page-header"><div>
       <h1>Prove your cryptography to banks</h1>
-      <p>Scan your public domain, fix what matters with copy-paste configs, and download an evidence pack mapped to RBI Q-SAFE, SEBI CSCRF and CERT-In.</p>
+      <p>Scan your public domain, fix what matters with copy-paste configs, and download an evidence pack mapped to RBI Q-SAFE, SEBI CSCRF and CERT-In.</p></div></div><section className="card">
       <label>Organization<input value={org} onChange={e => setOrg(e.target.value)} placeholder="Acme Fintech Pvt Ltd" /></label>
       <label>Domain<input value={host} onChange={e => setHost(e.target.value)} placeholder="app.acme.in" /></label>
       <label><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)} />
         I am authorized to scan this domain.</label>
-      <button disabled={!attested || !host.includes(".") || busy} onClick={run}>
+      <button className="button button--primary" disabled={!attested || !host.includes(".") || busy} onClick={run}>
         {busy ? "Scanning…" : "Scan and build evidence pack"}</button>
-      {error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
+      </section>{error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
 
       {scan && (
-        <section aria-label="Scan result">
+        <section className="card" aria-label="Scan result">
           <h2><ShieldCheck size={20} /> Grade {grade(scan.hygiene_score)} · {scan.hygiene_score}/100 hygiene</h2>
           <p>{scan.host} · {scan.tls_version ?? "TLS unknown"} · {scan.cipher ?? "cipher unknown"}</p>
           {scan.certificate && <p>Certificate by {scan.certificate.issuer}, expires in <strong>{scan.certificate.days_left} days</strong> ({scan.certificate.valid_to}).</p>}
@@ -81,14 +81,14 @@ export function ProductScan() {
           <h3>Copy-paste TLS fix</h3>
           {Object.entries(FIX_SNIPPETS).map(([label, text]) => (
             <div key={label}><pre>{text}</pre>
-              <button onClick={() => copy(label, text)}><ClipboardCopy size={14} /> Copy {label} config</button>
+              <button className="button button--sm" onClick={() => copy(label, text)}><ClipboardCopy size={14} /> Copy {label} config</button>
               {copied === label && <span> Copied</span>}</div>))}
           <p>{scan.limits}</p>
         </section>
       )}
 
       {pack && (
-        <section aria-label="Evidence pack">
+        <section className="card" aria-label="Evidence pack">
           <h2>Bank evidence checklist</h2>
           <ul>{pack.clause_mapping.map(c => (
             <li key={c.source + c.requirement}>
@@ -98,7 +98,7 @@ export function ProductScan() {
           <h3>Next steps</h3>
           <ol>{pack.next_steps.map(s => <li key={s}>{s}</li>)}</ol>
           <p>Re-scan due: {pack.rescan_due}</p>
-          <button onClick={downloadPack}><Download size={14} /> Download evidence pack (JSON)</button>
+          <button className="button button--primary" onClick={downloadPack}><Download size={14} /> Download evidence pack (JSON)</button>
           <p>{pack.disclaimer}</p>
         </section>
       )}
