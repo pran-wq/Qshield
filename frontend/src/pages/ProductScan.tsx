@@ -58,10 +58,10 @@ export function ProductScan() {
   return (
     <main className="page" style={{ maxWidth: 920 }}><div className="page-header"><div>
       <h1>Prove your cryptography to banks</h1>
-      <p>Scan your public domain, fix what matters with copy-paste configs, and download an evidence pack mapped to RBI Q-SAFE, SEBI CSCRF and CERT-In.</p></div></div><section className="card">
-      <label>Organization<input value={org} onChange={e => setOrg(e.target.value)} placeholder="Acme Fintech Pvt Ltd" /></label>
-      <label>Domain<input value={host} onChange={e => setHost(e.target.value)} placeholder="app.acme.in" /></label>
-      <label><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)} />
+      <p>Scan your public domain, fix what matters with copy-paste configs, and download an evidence pack mapped to RBI Q-SAFE, SEBI CSCRF and CERT-In.</p></div></div><section className="card" style={{ display: "grid", gap: 14, maxWidth: 560 }}>
+      <label style={{ display: "grid", gap: 6 }}>Organization<input style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "var(--text)" }} value={org} onChange={e => setOrg(e.target.value)} placeholder="Acme Fintech Pvt Ltd" /></label>
+      <label style={{ display: "grid", gap: 6 }}>Domain<input style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--panel)", color: "var(--text)" }} value={host} onChange={e => setHost(e.target.value)} placeholder="app.acme.in" /></label>
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={attested} onChange={e => setAttested(e.target.checked)} />
         I am authorized to scan this domain.</label>
       <button className="button button--primary" disabled={!attested || !host.includes(".") || busy} onClick={run}>
         {busy ? "Scanning…" : "Scan and build evidence pack"}</button>
