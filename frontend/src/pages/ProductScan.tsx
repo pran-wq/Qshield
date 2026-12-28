@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, ShieldCheck } from "lucide-react";
 import { dataOf, liveRequest } from "../api/liveClient";
 import { QUESTIONS, alertPrefs, answers, saveAlertPrefs, saveAnswers, saveScan, saveTasks, savedScans, tasks, type Task } from "../retention";
@@ -37,6 +37,21 @@ export function ProductScan() {
   const [ans, setAns] = useState(answers());
   const [shareLink, setShareLink] = useState("");
 
+
+  const sync = async (path: string, method: string, body: unknown) => {
+    try { await liveRequest(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+    catch { /* device copy remains; server sync retries on next save */ }
+  };
+  useEffect(() => {
+    (async () => {
+      try {
+        const scans = dataOf(await liveRequest("/api/v1/vendor/scans")) as Array<{host:string;score:number;grade:string;cert_days_left:number|null;rescan_due:string;created_at:string}>;
+        if (scans.length) setHistory(scans.map(x => ({ host: x.host, org: "", score: x.score, grade: x.grade, at: x.created_at, certDaysLeft: x.cert_days_left, rescanDue: x.rescan_due })));
+        const serverTasks = dataOf(await liveRequest("/api/v1/vendor/tasks")) as Array<{id:string;title:string;owner:string;due:string;done:number}>;
+        if (serverTasks.length) setTaskList(serverTasks.map(t => ({ ...t, done: !!t.done })));
+      } catch { /* offline: device copy shown */ }
+    })();
+  }, []);
   const run = async () => {
     setBusy(true); setError(""); setScan(null); setPack(null);
     try {
@@ -50,6 +65,8 @@ export function ProductScan() {
       saveScan(entry); setHistory(savedScans());
       const newTasks = data.domain_scan.findings.filter(f => f.severity !== "info").map((f, i) => ({ id: `${Date.now()}-${i}`, title: f.title, owner: "", due: data.rescan_due.slice(0, 10), done: false }));
       saveTasks([...newTasks, ...taskList]); setTaskList([...newTasks, ...taskList]);
+      void sync("/api/v1/vendor/scans", "POST", { host: entry.host, score: entry.score, grade: entry.grade, cert_days_left: entry.certDaysLeft, rescan_due: entry.rescanDue, doc: data });
+      void sync("/api/v1/vendor/tasks", "PUT", { tasks: [...newTasks, ...taskList] });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scan failed. Check the domain and try again.");
     } finally { setBusy(false); }
@@ -147,7 +164,7 @@ export function ProductScan() {
         <label style={{ display: "grid", gap: 6 }}>Email<input value={prefs.email} onChange={e => setPrefs({ ...prefs, email: e.target.value })} placeholder="you@company.in" /></label>
         <label style={{ display: "grid", gap: 6 }}>WhatsApp number<input value={prefs.whatsapp} onChange={e => setPrefs({ ...prefs, whatsapp: e.target.value })} placeholder="+91…" /></label>
         <label style={{ display: "flex", gap: 8 }}><input type="checkbox" checked={prefs.weeklyDigest} onChange={e => setPrefs({ ...prefs, weeklyDigest: e.target.checked })} /> Weekly digest (grade, changes, expiries)</label>
-        <button className="button button--sm" onClick={() => saveAlertPrefs(prefs)}>Save alert preferences</button>
+        <button className="button button--sm" onClick={() => { saveAlertPrefs(prefs); void sync("/api/v1/vendor/alert-prefs", "PUT", { email: prefs.email, whatsapp: prefs.whatsapp, weekly_digest: prefs.weeklyDigest }); }}>Save alert preferences</button>
       </section>
 
       <section className="card" aria-label="Questionnaire answer bank">
@@ -155,7 +172,7 @@ export function ProductScan() {
         <p>Answer once, reuse for every bank. Saved on this device.</p>
         {QUESTIONS.map(q => (
           <label key={q} style={{ display: "grid", gap: 6 }}>{q}
-            <textarea value={ans[q] ?? ""} onChange={e => { const n = { ...ans, [q]: e.target.value }; setAns(n); saveAnswers(n); }} rows={2} />
+            <textarea value={ans[q] ?? ""} onChange={e => { const n = { ...ans, [q]: e.target.value }; setAns(n); saveAnswers(n); void sync("/api/v1/vendor/answers", "PUT", { answers: n }); }} rows={2} />
           </label>))}
 
         <button className="button button--sm" onClick={() => copy("answers", QUESTIONS.map(q => q + String.fromCharCode(10) + (ans[q] ?? "")).join(String.fromCharCode(10,10)))}>Copy all answers</button>
