@@ -219,6 +219,14 @@ CREATE TABLE sessions (token_sha256 TEXT PRIMARY KEY, user_id TEXT NOT NULL REFE
   expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
 `,
   },
+  {
+    version: 8,
+    sql: `
+CREATE TABLE audit_log (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, org_id TEXT NOT NULL,
+  action TEXT NOT NULL, detail TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX ix_audit_scope ON audit_log (tenant_id, org_id, created_at);
+`,
+  },
 ];
 
 /** Highest schema version this build knows. */

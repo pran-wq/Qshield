@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Db } from '../../db/database.js';
 export interface Ctx { tenant_id: string; org_id: string }
@@ -43,13 +44,28 @@ export class VendorStore {
       .run(ctx.tenant_id, ctx.org_id, id, createHash('sha256').update(token).digest('hex'), expires, null, now.toISOString());
     return { id, token, expires_at: expires };
   }
+  audit(ctx: Ctx, action: string, detail = '') {
+    try { this.db.prepare('INSERT INTO audit_log (id,tenant_id,org_id,action,detail,created_at) VALUES (?,?,?,?,?,?)')
+      .run(crypto.randomUUID(), ctx.tenant_id, ctx.org_id, action, detail, new Date().toISOString()); } catch { /* audit table may predate v8 in old DBs */ }
+  }
+  auditLog(ctx: Ctx) {
+    try { return this.db.prepare('SELECT action,detail,created_at FROM audit_log WHERE tenant_id=? AND org_id=? ORDER BY created_at DESC LIMIT 100').all(ctx.tenant_id, ctx.org_id); }
+    catch { return []; }
+  }
+  exportAll(ctx: Ctx) {
+    this.audit(ctx, 'data_exported');
+    const rows = (table: string) => this.db.prepare(`SELECT * FROM ${table} WHERE tenant_id=? AND org_id=?`).all(ctx.tenant_id, ctx.org_id);
+    return { exported_at: new Date().toISOString(), scans: rows('vendor_scans'), tasks: rows('vendor_tasks'),
+      alert_prefs: rows('alert_prefs'), answers: rows('answer_bank'),
+      trust_links: (rows('trust_links') as Record<string,unknown>[]).map(({token_sha256, ...rest}) => rest) };
+  }
   dataSummary(ctx: Ctx) {
     const count = (table: string) => Number((this.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE tenant_id=? AND org_id=?`).get(ctx.tenant_id, ctx.org_id) as {n:number}).n);
     return { scans: count('vendor_scans'), tasks: count('vendor_tasks'), answers: count('answer_bank'), trust_links: count('trust_links'),
       collects: ['Domain TLS/certificate facts (public)', 'Algorithm names from your CBOM (sanitized in your browser)', 'Tasks, alert contacts, questionnaire answers you type'],
       never_collects: ['Source code', 'Raw CBOM file', 'File paths or hostnames inside your code', 'Keys, secrets or credentials', 'Bank or customer data'] };
   }
-  deleteAllData(ctx: Ctx) {
+  deleteAllData(ctx: Ctx) { this.audit(ctx, 'data_deleted');
     for (const table of ['vendor_scans','vendor_tasks','alert_prefs','answer_bank','trust_links'])
       this.db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND org_id=?`).run(ctx.tenant_id, ctx.org_id);
     return { deleted: true };

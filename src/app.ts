@@ -38,6 +38,7 @@ import { z } from 'zod';
 import { passportRouter } from './routes/v1/passports.js';
 import { trustRouter } from './routes/v1/trust.js';
 import { DiscoveryService } from './services/discovery/discoveryService.js';
+import { verifyEvidencePack } from './services/discovery/evidencePack.js';
 import { OperationsService } from './services/operations/operationsService.js';
 import { PassportKeyring } from './services/passport/keys.js';
 import { PassportService } from './services/passport/passportService.js';
@@ -118,6 +119,8 @@ export function createApp(deps: AppDeps = {}): QshieldApp {
     const scan = db.prepare('SELECT host,score,grade,cert_days_left,rescan_due,created_at FROM vendor_scans WHERE tenant_id=? AND org_id=? ORDER BY created_at DESC LIMIT 1').get(link.tenant_id ?? '', link.org_id ?? '');
     res.json({ data: { scan: scan ?? null, expires_at: link.expires_at, note: 'Grade and dates only. Full evidence available from the vendor on request.' } });
   });
+  v1.post('/verify-pack', (req, res) => { const pack = (req.body as {pack?: never})?.pack ?? req.body;
+    res.json({ data: verifyEvidencePack(pack) }); });
   v1.post('/auth/delete-account', (req, res) => { const b = AuthBody.parse(req.body);
     if (!userAuth.deleteAccount(b.email, b.password)) { res.status(401).json({ error: 'Invalid email or password. Account not deleted.' }); return; }
     res.json({ data: { deleted: true } }); });

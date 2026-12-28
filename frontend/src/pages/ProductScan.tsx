@@ -39,7 +39,7 @@ export function ProductScan() {
   const [shareLink, setShareLink] = useState("");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [account, setAccount] = useState(localStorage.getItem("qshield:account") ?? "");
-  const [authError, setAuthError] = useState(""); const [cbomAlgorithms, setCbomAlgorithms] = useState<string[]>([]); const [dataSummary, setDataSummary] = useState<null | {scans:number;tasks:number;answers:number;trust_links:number;collects:string[];never_collects:string[]}>(null);
+  const [authError, setAuthError] = useState(""); const [cbomAlgorithms, setCbomAlgorithms] = useState<string[]>([]); const [verifyResult, setVerifyResult] = useState(""); const [auditRows, setAuditRows] = useState<Array<{action:string;detail:string;created_at:string}>>([]); const [dataSummary, setDataSummary] = useState<null | {scans:number;tasks:number;answers:number;trust_links:number;collects:string[];never_collects:string[]}>(null);
   const authCall = async (kind: string) => {
     setAuthError("");
     try {
@@ -236,9 +236,30 @@ export function ProductScan() {
           <p>Stored now: {dataSummary.scans} scans · {dataSummary.tasks} tasks · {dataSummary.answers} answers · {dataSummary.trust_links} trust links</p>
           <h3>We collect</h3><ul>{dataSummary.collects.map(c => <li key={c}>{c}</li>)}</ul>
           <h3>We never collect</h3><ul>{dataSummary.never_collects.map(c => <li key={c}>{c}</li>)}</ul>
+          <button className="button button--sm" onClick={async () => {
+            const data = dataOf(await liveRequest("/api/v1/vendor/export"));
+            const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+            const a = document.createElement("a"); a.href = url; a.download = "qshield-my-data.json"; a.click(); URL.revokeObjectURL(url);
+          }}>Export all my data</button>
+          <button className="button button--sm" onClick={async () => setAuditRows(dataOf(await liveRequest("/api/v1/vendor/audit-log")) as never)}>Show access log</button>
+          {auditRows.length > 0 && <ul>{auditRows.map((r, i) => <li key={i}>{r.created_at} — {r.action}{r.detail ? `: ${r.detail}` : ""}</li>)}</ul>}
           <button className="button button--sm" onClick={async () => { if (!confirm("Delete all your QShield data? This cannot be undone.")) return;
             await liveRequest("/api/v1/vendor/data", { method: "DELETE" }); setDataSummary(null); setHistory([]); setTaskList([]); }}>Delete all my data</button>
         </>}
+      </section>
+
+      <section className="card" aria-label="Verify an evidence pack">
+        <h2>Verify an evidence pack</h2>
+        <p>Received a QShield pack? Do not trust it — verify it. Upload the pack JSON; any edit after generation breaks its SHA-256 hash.</p>
+        <label style={{ display: "grid", gap: 6 }}>Evidence pack JSON
+          <input type="file" accept=".json,application/json" onChange={async e => {
+            const file = e.target.files?.[0]; if (!file) return;
+            try { const pack = JSON.parse(await file.text());
+              const res = await fetch(`${import.meta.env.DEV ? "/qshield-dev-api" : ""}/api/v1/verify-pack`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack }) });
+              const body = await res.json(); setVerifyResult(body.data?.valid ? `✓ Valid — ${body.data.reason}` : `✗ Invalid — ${body.data?.reason ?? "verification failed"}`);
+            } catch { setVerifyResult("✗ That file is not a valid evidence pack JSON."); }
+          }} /></label>
+        {verifyResult && <p role="status">{verifyResult}</p>}
       </section>
     </main>
   );

@@ -93,6 +93,8 @@ export function operationsRouter(s: { discovery: DiscoveryService; reassessment:
   });
 
   router.get('/vendor/data-summary', discovery, (req, res) => { noQuery(req); res.json({ data: s.vendor.dataSummary(accessOf(res)) }); });
+  router.get('/vendor/export', discovery, (req, res) => { noQuery(req); res.json({ data: s.vendor.exportAll(accessOf(res)) }); });
+  router.get('/vendor/audit-log', discovery, (req, res) => { noQuery(req); res.json({ data: s.vendor.auditLog(accessOf(res)) }); });
   router.delete('/vendor/data', discovery, vendorWrite, (req, res) => { res.json({ data: s.vendor.deleteAllData(accessOf(res)) }); });
   router.get('/reassessment/runs', ...read, (req, res) => {
     const q = parse(RunsQuery, req.query);
