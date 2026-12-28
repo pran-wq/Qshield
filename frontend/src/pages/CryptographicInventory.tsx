@@ -75,7 +75,7 @@ export function CryptographicInventory() {
 
   return (
     <div className="page">
-      <PageHeader title="Cryptographic Inventory" description="CBOM, local scanner and optional CryptoDrishti evidence" actions={<Badge tone={mode === "mock" ? "warning" : "success"}>{mode === "mock" ? "Mock Data" : "Live inventory"}</Badge>} />
+      <PageHeader title="Cryptographic Inventory" description="CryptoDrishti CBOM evidence and declared cryptographic inventory" actions={<Badge tone={mode === "mock" ? "warning" : "success"}>{mode === "mock" ? "Mock Data" : "Live inventory"}</Badge>} />
       {snapshot.source === "live" && <p className="live-note">Live registry of crypto assets, including supplier-declared assets from sanitized CBOM ingestions (declarations, not proof of deployment). The backend assessment of every asset (classification, risk, provenance, evidence freshness) is shown first; the registry table shows stored records, where a recorded quantum-risk level is informational only.{snapshot.live?.collections.cryptoAssets?.truncated ? ` Showing the first ${snapshot.live.maxItemsPerCollection} of ${snapshot.live.collections.cryptoAssets.total} assets.` : ""}</p>}
       {snapshot.source === "live" && <LiveInventoryAssessment refreshKey={snapshot.live?.generatedAt ?? ""} />}
       <div className="inventory-top">
@@ -96,9 +96,9 @@ export function CryptographicInventory() {
 
         <Card className="scanner-card">
           <div className="card-header"><div><span className="eyebrow">Evidence integrations</span><h2>Existing scanners</h2></div><ShieldCheck size={18} /></div>
-          <div className="integration-row"><span><strong>CryptoDrishti</strong><small>Optional local analysis</small></span><Badge tone="neutral">Not connected</Badge></div>
+          <div className="integration-row"><span><strong>CryptoDrishti</strong><small>Vendor-side scan, upload CBOM only</small></span><Badge tone="success">Available via CBOM</Badge></div>
           <div className="integration-row"><span><strong>Existing scanner</strong><small>Import an approved scanner report</small></span><Badge tone="neutral">Unsupported</Badge></div>
-          <p className="scope-note">CBOM contents remain local; no scanner or sharing integration is connected.</p>
+          <p className="scope-note">CryptoDrishti scans on the vendor machine; only the CycloneDX CBOM is uploaded.</p>
         </Card>
       </div>
 

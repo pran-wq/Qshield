@@ -269,5 +269,7 @@ export function getApiAdapter(): QshieldApiAdapter {
       settingsMode = "live";
     }
   } catch { /* retain default */ }
-  return import.meta.env.VITE_API_MODE === "real" || settingsMode === "live" ? realAdapter : mockAdapter;
+  // Product default is Live. Demo/mock data only when explicitly chosen in Privacy & Settings.
+  const demoChosen = (() => { try { const st: unknown = JSON.parse(localStorage.getItem("qshield:settings") ?? "{}"); return typeof st === "object" && st !== null && "mode" in st && st.mode === "demo"; } catch { return false; } })();
+  return demoChosen ? mockAdapter : realAdapter;
 }
