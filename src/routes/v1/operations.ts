@@ -9,6 +9,7 @@ import type { OperationsService } from '../../services/operations/operationsServ
 import type { ReassessmentService } from '../../services/reassessment/reassessor.js';
 import { idParam, parse } from './validate.js';
 import { scanDomain } from '../../services/discovery/domainScan.js';
+import { buildEvidencePack } from '../../services/discovery/evidencePack.js';
 
 const DomainScanSchema = z.strictObject({ host: z.string().min(3).max(253), attested: z.literal(true) });
 const scanHits = new Map<string, number[]>();
@@ -47,6 +48,20 @@ export function operationsRouter(s: { discovery: DiscoveryService; reassessment:
     if (!scanRateOk(`${ctx.tenant_id}:${ctx.org_id}`)) throw new ApiError(429, 'rate_limited', 'Scan limit reached. Try again later.');
     try { res.json({ data: await scanDomain(body.host) }); }
     catch (e) { throw new ApiError(502, 'scan_failed', e instanceof Error ? e.message : 'Scan failed.'); }
+  });
+
+  router.post('/discovery/evidence-pack', discovery, async (req, res) => {
+    const body = parse(z.strictObject({
+      organization: z.string().min(1).max(200), host: z.string().min(3).max(253),
+      attested: z.literal(true), cbom_algorithms: z.array(z.string().max(64)).max(500).optional(),
+      include_scan: z.boolean().default(true),
+    }), req.body);
+    let scan = null;
+    if (body.include_scan) {
+      try { scan = await scanDomain(body.host); }
+      catch (e) { throw new ApiError(502, 'scan_failed', e instanceof Error ? e.message : 'Scan failed.'); }
+    }
+    res.json({ data: buildEvidencePack({ organization: body.organization, domain: body.host, scan, cbomAlgorithms: body.cbom_algorithms }) });
   });
 
   router.get('/reassessment/runs', ...read, (req, res) => {
