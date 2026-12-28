@@ -262,7 +262,8 @@ export async function parseCycloneDxCbom(file: CbomFileInput): Promise<CbomParse
     }
     if (assetType !== "algorithm") { skip("unsupported_asset_type", assetType); return; }
 
-    const name = rawName.replace(/[\s/]+/g, "-");
+    // CryptoDrishti names like "RSA (unspecified size)": drop parenthetical notes, then tokenise.
+    const name = rawName.replace(/\([^)]*\)/g, " ").replace(/[^A-Za-z0-9._+-]+/g, "-").replace(/^-+|-+$/g, "");
     if (!TOKEN.test(name)) { skip("invalid_algorithm_name", assetType); return; }
     const ap = cp.algorithmProperties;
     if (ap !== undefined && !isObject(ap)) { skip("invalid_algorithm_properties", assetType); return; }

@@ -101,7 +101,7 @@ describe('authorized discovery import', () => {
   it('lists adapters honestly: only report import is available', async () => {
     const res = await c.as(c.tokens.discoveryA).get('/api/v1/discovery/adapters');
     expect(res.body.data.map((a: { id: string; status: string }) => [a.id, a.status])).toEqual([
-      ['cyclonedx-cbom-1.6', 'available'], ['cryptodrishti', 'not_connected'], ['domain-tls-scan', 'available'], ['network-scanner', 'not_connected']]);
+      ['cyclonedx-cbom-1.6', 'available'], ['cryptodrishti', 'available'], ['domain-tls-scan', 'available'], ['network-scanner', 'not_connected']]);
   });
 
   it('imports a sanitized report under an active authorization with provenance and job status', async () => {
