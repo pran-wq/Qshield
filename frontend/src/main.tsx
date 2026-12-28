@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { initTheme } from "./theme";
+initTheme();
 import "./styles.css";
 import { OrganizationProvider } from "./context/OrganizationContext";
 

@@ -27,6 +27,18 @@
   --topbar-height: 64px;
 }
 
+
+:root[data-theme="light"] {
+  color: #171a1f; background: #f4f6f8;
+  --bg: #f4f6f8; --panel: #ffffff; --panel-raised: #ffffff; --panel-hover: #eef1f4;
+  --border: #d8dde3; --border-strong: #bcc4cd; --text: #171a1f;
+  --text-secondary: #454d57; --text-muted: #68727e;
+  --accent: #c23b3b; --accent-hover: #a93232;
+  --success: #1e7f55; --warning: #9a6b14; --danger: #b42318;
+}
+:root[data-theme="light"] .app-shell { background: var(--bg); }
+:root[data-theme="light"] input, :root[data-theme="light"] select, :root[data-theme="light"] textarea { background: #fff; color: var(--text); }
+
 * { box-sizing: border-box; }
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
 body { background: var(--bg); }
