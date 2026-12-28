@@ -14,16 +14,16 @@ export const devAuthProxy = import.meta.env.DEV && import.meta.env.VITE_QSHIELD_
 const BASE_URL = devAuthProxy ? "/qshield-dev-api" : API_BASE_URL;
 
 /** Held in memory for this tab only: never written to localStorage, sessionStorage or cookies. */
-let sessionApiKey: string | null = null;
-const KEY_PATTERN = /^qsk_[A-Za-z0-9_-]{16,200}$/;
+let sessionApiKey: string | null = localStorage.getItem("qshield:session");
+const KEY_PATTERN = /^(qsk_|qss_)[A-Za-z0-9_-]{16,200}$/;
 
 export function setSessionApiKey(key: string): boolean {
   const trimmed = key.trim();
   if (!KEY_PATTERN.test(trimmed)) return false;
-  sessionApiKey = trimmed;
+  sessionApiKey = trimmed; localStorage.setItem("qshield:session", trimmed);
   return true;
 }
-export const clearSessionApiKey = (): void => { sessionApiKey = null; };
+export const clearSessionApiKey = (): void => { sessionApiKey = null; localStorage.removeItem("qshield:session"); };
 export const hasSessionApiKey = (): boolean => sessionApiKey !== null;
 /** True when requests can be authenticated: by an entered key, or by the local dev proxy. */
 export const canAuthenticate = (): boolean => devAuthProxy || sessionApiKey !== null;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardCopy, Download, ShieldCheck } from "lucide-react";
-import { dataOf, liveRequest } from "../api/liveClient";
+import { dataOf, liveRequest, setSessionApiKey, hasSessionApiKey, clearSessionApiKey } from "../api/liveClient";
 import { QUESTIONS, alertPrefs, answers, saveAlertPrefs, saveAnswers, saveScan, saveTasks, savedScans, tasks, type Task } from "../retention";
 
 interface Finding { severity: string; title: string; detail: string; fix: string }
@@ -36,6 +36,19 @@ export function ProductScan() {
   const [prefs, setPrefs] = useState(alertPrefs());
   const [ans, setAns] = useState(answers());
   const [shareLink, setShareLink] = useState("");
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [account, setAccount] = useState(localStorage.getItem("qshield:account") ?? "");
+  const [authError, setAuthError] = useState("");
+  const authCall = async (kind: string) => {
+    setAuthError("");
+    try {
+      const res = await fetch(`${import.meta.env.DEV ? "/qshield-dev-api" : ""}/api/v1/auth/${kind}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, organization: org || email }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? "Authentication failed.");
+      setSessionApiKey(body.data.token); setAccount(body.data.email); localStorage.setItem("qshield:account", body.data.email);
+      location.reload();
+    } catch (e) { setAuthError(e instanceof Error ? e.message : "Authentication failed."); }
+  };
 
 
   const sync = async (path: string, method: string, body: unknown) => {
@@ -92,7 +105,21 @@ export function ProductScan() {
         I am authorized to scan this domain.</label>
       <button className="button button--primary" disabled={!attested || !host.includes(".") || busy} onClick={run}>
         {busy ? "Scanning…" : "Scan and build evidence pack"}</button>
-      </section>{error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
+      </section>
+      <section className="card" aria-label="Account" style={{ display: "grid", gap: 10, maxWidth: 560 }}>
+        <h2>{account ? `Signed in as ${account}` : "Create your vendor account"}</h2>
+        {!account && <>
+          <label style={{ display: "grid", gap: 6 }}>Work email<input value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.in" /></label>
+          <label style={{ display: "grid", gap: 6 }}>Password (10+ characters)<input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="button button--primary" onClick={() => authCall("register")}>Create account</button>
+            <button className="button" onClick={() => authCall("login")}>Sign in</button>
+          </div>
+          {authError && <p role="alert">{authError}</p>}
+        </>}
+        {account && <button className="button button--sm" onClick={() => { clearSessionApiKey(); setAccount(""); }}>Sign out</button>}
+      </section>
+{error && <p role="alert"><AlertTriangle size={16} /> {error}</p>}
 
       {scan && (
         <section className="card" aria-label="Scan result">

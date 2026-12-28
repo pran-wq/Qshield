@@ -210,6 +210,15 @@ CREATE TABLE trust_links (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, id TEXT
   PRIMARY KEY (tenant_id, org_id, id));
 `,
   },
+  {
+    version: 7,
+    sql: `
+CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, salt TEXT NOT NULL,
+  tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, org_name TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE sessions (token_sha256 TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
+`,
+  },
 ];
 
 /** Highest schema version this build knows. */
