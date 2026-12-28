@@ -39,7 +39,8 @@ const navigation = [
   {
     label: "Intelligence",
     items: [
-      { label: "Executive Overview", to: "/", icon: Gauge },
+      { label: "Scan & Evidence Pack", to: "/", icon: ShieldCheck },
+      { label: "Executive Overview", to: "/overview", icon: Gauge },
       { label: "External Discovery", to: "/discovery", icon: Globe2 },
       { label: "Cryptographic Inventory", to: "/inventory", icon: Boxes },
       { label: "Supplier CBOM Ingestion", to: "/inventory/cbom", icon: FileJson2 },

@@ -30,12 +30,14 @@ import { ThreatRadar } from "./pages/ThreatRadar";
 import { ActionCentre } from "./pages/ActionCentre";
 import { Reports } from "./pages/Reports";
 import { PrivacySettings } from "./pages/PrivacySettings";
+import { ProductScan } from "./pages/ProductScan";
 
 export default function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="/" element={<ExecutiveOverview />} />
+        <Route path="/" element={<ProductScan />} />
+        <Route path="/overview" element={<ExecutiveOverview />} />
         <Route path="/onboarding" element={<OrganizationOnboarding />} />
         <Route path="/discovery" element={<LiveSwitch live={<LiveDiscovery />}><ExternalDiscovery /></LiveSwitch>} />
         <Route path="/inventory" element={<CryptographicInventory />} />
