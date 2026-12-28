@@ -190,6 +190,26 @@ CREATE TABLE reassessment_runs (${SCOPE}, trigger_type TEXT NOT NULL, event_key 
 CREATE INDEX ix_reassessment_runs_time ON reassessment_runs (tenant_id, org_id, started_at);
 `,
   },
+  {
+    version: 6,
+    sql: `
+CREATE TABLE vendor_scans (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, id TEXT NOT NULL, host TEXT NOT NULL,
+  score INTEGER NOT NULL, grade TEXT NOT NULL, cert_days_left INTEGER, rescan_due TEXT NOT NULL,
+  created_at TEXT NOT NULL, doc TEXT NOT NULL CHECK (json_valid(doc)), PRIMARY KEY (tenant_id, org_id, id));
+CREATE INDEX ix_vendor_scans_time ON vendor_scans (tenant_id, org_id, created_at);
+CREATE TABLE vendor_tasks (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL,
+  owner TEXT NOT NULL DEFAULT '', due TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, PRIMARY KEY (tenant_id, org_id, id));
+CREATE TABLE alert_prefs (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+  whatsapp TEXT NOT NULL DEFAULT '', weekly_digest INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, org_id));
+CREATE TABLE answer_bank (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, question TEXT NOT NULL,
+  answer TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (tenant_id, org_id, question));
+CREATE TABLE trust_links (tenant_id TEXT NOT NULL, org_id TEXT NOT NULL, id TEXT NOT NULL,
+  token_sha256 TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL, revoked_at TEXT, created_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, org_id, id));
+`,
+  },
 ];
 
 /** Highest schema version this build knows. */

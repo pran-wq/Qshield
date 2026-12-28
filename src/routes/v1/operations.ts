@@ -10,6 +10,7 @@ import type { ReassessmentService } from '../../services/reassessment/reassessor
 import { idParam, parse } from './validate.js';
 import { scanDomain } from '../../services/discovery/domainScan.js';
 import { buildEvidencePack } from '../../services/discovery/evidencePack.js';
+import type { VendorStore } from '../../services/vendor/vendorStore.js';
 
 const DomainScanSchema = z.strictObject({ host: z.string().min(3).max(253), attested: z.literal(true) });
 const scanHits = new Map<string, number[]>();
@@ -27,7 +28,7 @@ const noQuery = (req: Request) => {
 const RunsQuery = z.strictObject({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 
 /** Discovery imports, reassessment, Action Centre, alerts and the decision report. */
-export function operationsRouter(s: { discovery: DiscoveryService; reassessment: ReassessmentService; operations: OperationsService; evidence: SqliteEvidenceLifecycle }): Router {
+export function operationsRouter(s: { discovery: DiscoveryService; reassessment: ReassessmentService; operations: OperationsService; evidence: SqliteEvidenceLifecycle; vendor: VendorStore }): Router {
   const router = Router();
   const discovery = requirePermission('discovery:request');
 
@@ -62,6 +63,33 @@ export function operationsRouter(s: { discovery: DiscoveryService; reassessment:
       catch (e) { throw new ApiError(502, 'scan_failed', e instanceof Error ? e.message : 'Scan failed.'); }
     }
     res.json({ data: buildEvidencePack({ organization: body.organization, domain: body.host, scan, cbomAlgorithms: body.cbom_algorithms }) });
+  });
+
+
+  const vendorWrite = requirePermission('evidence:write');
+  router.get('/vendor/scans', discovery, (req, res) => { noQuery(req); res.json({ data: s.vendor.listScans(accessOf(res)) }); });
+  router.post('/vendor/scans', discovery, vendorWrite, (req, res) => {
+    const b = parse(z.strictObject({ host: z.string().max(253), score: z.number().int().min(0).max(100), grade: z.string().max(2), cert_days_left: z.number().int().nullable(), rescan_due: z.string().max(40), doc: z.unknown() }), req.body);
+    res.status(201).json({ data: s.vendor.saveScan(accessOf(res), b) });
+  });
+  router.get('/vendor/tasks', discovery, (req, res) => { noQuery(req); res.json({ data: s.vendor.listTasks(accessOf(res)) }); });
+  router.put('/vendor/tasks', discovery, vendorWrite, (req, res) => {
+    const b = parse(z.strictObject({ tasks: z.array(z.strictObject({ id: z.string().max(80), title: z.string().max(300), owner: z.string().max(120), due: z.string().max(20), done: z.boolean() })).max(200) }), req.body);
+    res.json({ data: s.vendor.saveTasks(accessOf(res), b.tasks) });
+  });
+  router.put('/vendor/alert-prefs', discovery, vendorWrite, (req, res) => {
+    const b = parse(z.strictObject({ email: z.string().max(200), whatsapp: z.string().max(30), weekly_digest: z.boolean() }), req.body);
+    res.json({ data: s.vendor.saveAlertPrefs(accessOf(res), b) });
+  });
+  router.put('/vendor/answers', discovery, vendorWrite, (req, res) => {
+    const b = parse(z.strictObject({ answers: z.record(z.string().max(300), z.string().max(4000)) }), req.body);
+    res.json({ data: s.vendor.saveAnswers(accessOf(res), b.answers) });
+  });
+  router.post('/vendor/trust-links', discovery, vendorWrite, (req, res) => {
+    res.status(201).json({ data: s.vendor.createTrustLink(accessOf(res)) });
+  });
+  router.post('/vendor/trust-links/:id/revoke', discovery, vendorWrite, (req, res) => {
+    res.json({ data: s.vendor.revokeTrustLink(accessOf(res), idParam(req)) });
   });
 
   router.get('/reassessment/runs', ...read, (req, res) => {

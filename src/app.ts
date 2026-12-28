@@ -30,6 +30,7 @@ import { MigrationEngineService } from './services/migration/migrationEngine.js'
 import type { EventBus } from './services/boundaries.js';
 import { InMemoryEventBus } from './services/eventBus.js';
 import { operationsRouter } from './routes/v1/operations.js';
+import { VendorStore } from './services/vendor/vendorStore.js';
 import { passportRouter } from './routes/v1/passports.js';
 import { trustRouter } from './routes/v1/trust.js';
 import { DiscoveryService } from './services/discovery/discoveryService.js';
@@ -139,7 +140,7 @@ export function createApp(deps: AppDeps = {}): QshieldApp {
   const discovery = new DiscoveryService(db, cbom, reassessOn ? (ctx, supplierId) => { reassessment.trigger(ctx, 'discovery_import', null, [supplierId]); } : undefined);
   v1.use(passportRouter(passports));
   v1.use(trustRouter(trust));
-  v1.use(operationsRouter({ discovery, reassessment, operations: new OperationsService(intelligenceDeps, engine, passports, trust, reassessment), evidence }));
+  v1.use(operationsRouter({ discovery, reassessment, operations: new OperationsService(intelligenceDeps, engine, passports, trust, reassessment), evidence, vendor: new VendorStore(db) }));
   app.use('/api/v1', v1);
   app.qshield = { reassessment };
 
