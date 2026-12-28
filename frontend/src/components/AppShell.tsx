@@ -98,17 +98,21 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="sidebar-theme" role="group" aria-label="Theme">
-          {!collapsed && <div className="nav-section-label">Theme</div>}
-          <div className="theme-switch">
-            {([["system", Monitor, "System"], ["light", Sun, "Light"], ["dark", Moon, "Dark"]] as const).map(([value, Icon, label]) => (
-              <button key={value} className={theme === value ? "theme-option theme-option--active" : "theme-option"}
-                aria-pressed={theme === value} title={label}
-                onClick={() => { setTheme(value); setThemeChoice(value); }}>
-                <Icon size={15} />{!collapsed && <span>{label}</span>}
-              </button>
-            ))}
-          </div>
+        <div className="sidebar-theme">
+          {!collapsed && <div className="theme-toggle-row">
+            <span className="theme-toggle-label">{theme === "dark" || (theme === "system" && document.documentElement.dataset.theme === "dark") ? "Dark mode" : "Light mode"}</span>
+            <button className="sun-moon" role="switch" aria-checked={document.documentElement.dataset.theme === "dark"}
+              data-dark={document.documentElement.dataset.theme === "dark"} aria-label="Toggle dark mode"
+              onClick={() => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; setTheme(next); setThemeChoice(next); }}>
+              <Sun size={14} className="track-icon icon-sun" /><Moon size={14} className="track-icon icon-moon" />
+              <span className="knob">{document.documentElement.dataset.theme === "dark" ? <Moon size={13} /> : <Sun size={13} />}</span>
+            </button>
+          </div>}
+          {!collapsed && <button className="theme-system-link" onClick={() => { setTheme("system"); setThemeChoice("system"); }}>
+            {theme === "system" ? "Following device theme ✓" : "Follow device theme instead"}</button>}
+          {collapsed && <button className="theme-option" aria-label="Toggle dark mode"
+            onClick={() => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; setTheme(next); setThemeChoice(next); }}>
+            {document.documentElement.dataset.theme === "dark" ? <Moon size={16} /> : <Sun size={16} />}</button>}
         </div>
 
         <button

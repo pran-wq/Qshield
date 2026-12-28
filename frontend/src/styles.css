@@ -61,7 +61,7 @@ button { cursor: pointer; }
   width: var(--sidebar-width);
   display: flex;
   flex-direction: column;
-  background: #0d1014;
+  background: var(--panel);
   border-right: 1px solid var(--border);
   transition: width 180ms ease, transform 180ms ease;
 }
@@ -169,7 +169,7 @@ button { cursor: pointer; }
   justify-content: space-between;
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
-  background: rgba(11, 13, 16, .96);
+  background: var(--panel);
   backdrop-filter: blur(10px);
 }
 .topbar-left, .topbar-actions { display: flex; align-items: center; }
@@ -989,3 +989,23 @@ input[type="file"]::file-selector-button { height: 34px; margin-right: 10px; bor
 .theme-option:hover { background: var(--panel-hover); color: var(--text); }
 .theme-option--active { background: var(--panel-raised); border-color: var(--border-strong); color: var(--text); }
 .sidebar { display: flex; flex-direction: column; }
+
+/* Light theme covers shell too; Velora-style sun/moon toggle */
+:root[data-theme="light"] .sidebar, :root[data-theme="light"] .topbar { background: #ffffff; }
+:root[data-theme="light"] .nav-item { color: var(--text-secondary); }
+:root[data-theme="light"] .nav-item--active { background: #eef3fd; color: var(--text); }
+:root[data-theme="light"] .brand-copy strong { color: var(--text); }
+.collapse-button { bottom: 84px; background: var(--panel-raised); color: var(--text-secondary); }
+.theme-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.theme-toggle-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.sun-moon { position: relative; width: 64px; height: 32px; flex: none; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--panel-raised); cursor: pointer; padding: 0; }
+.sun-moon .track-icon { position: absolute; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.sun-moon .icon-sun { left: 8px; } .sun-moon .icon-moon { right: 8px; }
+.sun-moon .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #f5b942; display: grid; place-content: center; color: #7a4d00;
+  transition: transform 220ms ease, background 220ms ease, color 220ms ease; }
+.sun-moon[data-dark="true"] .knob { transform: translateX(32px); background: #2b3a55; color: #dbe7ff; }
+.theme-system-link { margin-top: 8px; background: none; border: 0; padding: 0; color: var(--text-muted);
+  font-size: 11.5px; cursor: pointer; text-align: left; }
+.theme-system-link:hover { color: var(--accent); }
