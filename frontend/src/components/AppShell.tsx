@@ -65,7 +65,7 @@ export function AppShell() {
           <div className="brand-mark" aria-hidden="true"><ShieldCheck size={20} /></div>
           <div className="brand-copy">
             <strong>QSHIELD</strong>
-            <span>{snapshot?.organization.name ?? "Vendor workspace"}</span>
+            <span>{snapshot?.organization.name && !/demo/i.test(snapshot.organization.name) ? snapshot.organization.name : "Vendor workspace"}</span>
           </div>
           <button className="icon-button sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
             <X size={18} />
