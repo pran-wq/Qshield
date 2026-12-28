@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { getApiAdapter } from "../api/adapters";
+import { getThemeChoice, setThemeChoice, type ThemeChoice } from "../theme";
+import { Monitor, Sun, Moon } from "lucide-react";
 import { useOrganization } from "../context/OrganizationContext";
 import {
   Activity,
@@ -51,6 +53,7 @@ const navigation = [
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>(() => getThemeChoice());
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const apiMode = getApiAdapter().mode;
@@ -94,6 +97,19 @@ export function AppShell() {
             </div>
           ))}
         </nav>
+
+        <div className="sidebar-theme" role="group" aria-label="Theme">
+          {!collapsed && <div className="nav-section-label">Theme</div>}
+          <div className="theme-switch">
+            {([["system", Monitor, "System"], ["light", Sun, "Light"], ["dark", Moon, "Dark"]] as const).map(([value, Icon, label]) => (
+              <button key={value} className={theme === value ? "theme-option theme-option--active" : "theme-option"}
+                aria-pressed={theme === value} title={label}
+                onClick={() => { setTheme(value); setThemeChoice(value); }}>
+                <Icon size={15} />{!collapsed && <span>{label}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <button
           className="collapse-button"

@@ -980,3 +980,12 @@ main { max-width: 920px; }
 .status-attached { color: #1e7f55; font-weight: 650; } .status-missing { color: #9a6b14; font-weight: 650; }
 input[type="file"]::file-selector-button { height: 34px; margin-right: 10px; border: 1px solid var(--border-strong);
   border-radius: 8px; padding: 0 12px; background: var(--panel-raised); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+
+.sidebar-theme { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+.theme-switch { display: flex; gap: 4px; }
+.theme-option { flex: 1; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-muted);
+  font-size: 12px; font-weight: 600; cursor: pointer; }
+.theme-option:hover { background: var(--panel-hover); color: var(--text); }
+.theme-option--active { background: var(--panel-raised); border-color: var(--border-strong); color: var(--text); }
+.sidebar { display: flex; flex-direction: column; }
